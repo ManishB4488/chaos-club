@@ -14,13 +14,19 @@ type GameSectionProps = {
   room: RoomView;
   isHost: boolean;
   online: boolean;
-  onSelect: (gameId: GameId) => Promise<string | null>;
+  onSelect: (gameId: GameId, impostorCount?: number | null) => Promise<string | null>;
   onStart: () => Promise<string | null>;
 };
 
 export function GameSection({ room, isHost, online, onSelect, onStart }: GameSectionProps) {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<"select" | "start" | null>(null);
+  // The impostor count lives on the server and comes back in the room state.
+  const serverImpostorChoice = room.impostorCountOverride == null ? "auto" : String(room.impostorCountOverride);
+  // The host's pick shows at once while the server confirms it. It is cleared when the answer comes back,
+  // so a refused change snaps back to what the server really has.
+  const [pendingChoice, setPendingChoice] = useState<string | null>(null);
+  const impostorChoice = pendingChoice ?? serverImpostorChoice;
   const { seconds: secondsLeft } = useCountdown(room.countdownEndsAt, room.serverTime);
 
   const selected = GAMES.find((game) => game.id === room.selectedGame) ?? null;
@@ -79,7 +85,7 @@ export function GameSection({ room, isHost, online, onSelect, onStart }: GameSec
                   type="button"
                   aria-pressed={isSelected}
                   disabled={pending !== null}
-                  onClick={() => run("select", () => onSelect(game.id))}
+                  onClick={() => run("select", () => onSelect(game.id, game.id === "impostor" ? (impostorChoice === "auto" ? null : Number(impostorChoice)) : null))}
                   className={cn(
                     "flex min-h-16 w-full items-center gap-4 rounded-2xl border-2 p-3 text-left transition disabled:opacity-60",
                     isSelected ? "border-sunny bg-sunny/10" : "border-white/10 hover:bg-white/5",
@@ -113,6 +119,31 @@ export function GameSection({ room, isHost, online, onSelect, onStart }: GameSec
             "The host is choosing a game."
           )}
         </p>
+      )}
+
+      {isHost && room.selectedGame === "impostor" && (
+        <div className="rounded-2xl border border-white/10 bg-night-900/70 p-4">
+          <label htmlFor="impostor-count" className="mb-2 block font-semibold">Impostor count</label>
+          <select
+            id="impostor-count"
+            value={impostorChoice}
+            onChange={(event) => {
+              const value = event.target.value;
+              setPendingChoice(value);
+              void run("select", () => onSelect("impostor", value === "auto" ? null : Number(value))).then(() =>
+                setPendingChoice(null),
+              );
+            }}
+            disabled={pending !== null}
+            className="min-h-12 w-full rounded-xl border border-white/15 bg-night-800 px-3 text-ink"
+          >
+            <option value="auto">Automatic (recommended)</option>
+            <option value="1">1 impostor</option>
+            <option value="2" disabled={connectedCount < 6}>2 impostors (6+ players)</option>
+            <option value="3" disabled={connectedCount < 8}>3 impostors (8+ players)</option>
+          </select>
+          <p className="mt-2 text-sm text-ink-soft">Automatic: 1 impostor with 3–5 players, 2 with 6–10 players. At 8–10 players, you can choose 3.</p>
+        </div>
       )}
 
       {isHost ? (

@@ -21,7 +21,7 @@ function expectError(result: Result<void>, error: RoomErrorCode): void {
 
 function setup(playerCount = 3, config: Partial<RoastConfig> = {}) {
   let time = 1_000_000;
-  const ids = ["a", "b", "c", "d"].slice(0, playerCount);
+  const ids = Array.from({ length: playerCount }, (_, index) => String.fromCharCode(97 + index));
   const players = ids.map((id) => ({
     id,
     nickname: `Player${id.toUpperCase()}`,
@@ -61,6 +61,10 @@ const submitAll = (s: Setup) => s.ids.forEach((id) => submit(s, id));
 const myAnswerId = (s: Setup, id: string) => s.game.viewFor(id).answers.find((a) => a.mine)?.id ?? "";
 
 describe("starting", () => {
+  it("supports ten participants in the writing phase", () => {
+    const s = setup(10);
+    expect(s.game.viewFor("a").participants).toHaveLength(10);
+  });
   it("opens round 1 with a prompt, filling in a player's name when the prompt is about a player", () => {
     const s = setup();
     const view = s.game.viewFor("a");

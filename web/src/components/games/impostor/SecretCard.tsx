@@ -24,10 +24,14 @@ export function SecretCard({ onReveal }: { onReveal: () => Promise<ImpostorSecre
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const requestId = useRef(0);
 
   const hide = useCallback(() => {
+    // Invalidate any reveal request that is still in flight.
+    requestId.current += 1;
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
+    setBusy(false);
     setSecret(null);
   }, []);
 
@@ -39,13 +43,19 @@ export function SecretCard({ onReveal }: { onReveal: () => Promise<ImpostorSecre
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
       if (timer.current) clearTimeout(timer.current);
+      requestId.current += 1;
     };
   }, [hide]);
 
   async function reveal() {
+    if (document.visibilityState === "hidden" || busy) return;
+    const thisRequest = ++requestId.current;
     setBusy(true);
     setError(null);
     const result = await onReveal();
+    // A response can arrive after the player backgrounds the tab or taps Hide & Pass.
+    // In either case, discard it instead of restoring the secret on screen.
+    if (requestId.current !== thisRequest || document.hidden) return;
     setBusy(false);
     if ("error" in result) {
       setError(result.error);

@@ -155,7 +155,7 @@ export function createRoomGateway(io: Server, manager: RoomManager, options: Gat
     });
 
     listen(CLIENT_EVENTS.selectGame, selectGameSchema, false, (input, reply) => {
-      const result = manager.selectGame(socket.id, input.gameId);
+      const result = manager.selectGame(socket.id, input.gameId, input.impostorCount);
       if (!result.ok) return reply(failure(result.error));
       reply({ ok: true });
       broadcast(result.value.code);

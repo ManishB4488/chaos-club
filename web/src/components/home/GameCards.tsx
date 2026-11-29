@@ -12,7 +12,7 @@ export function GameCards() {
     <section id="games" className="mx-auto w-full max-w-6xl scroll-mt-6 px-5 py-12">
       <h2 className="font-display text-4xl font-bold sm:text-5xl">Choose Your Chaos</h2>
       <p className="mt-3 max-w-xl text-lg text-ink-soft">
-        Five games for two to four friends. {readyCount} {readyCount === 1 ? "is" : "are"} ready to play now,
+        Five games for 2 to 10 friends. {readyCount} {readyCount === 1 ? "is" : "are"} ready to play now,
         and the rest arrive one at a time.
       </p>
 

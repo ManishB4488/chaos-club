@@ -34,7 +34,7 @@ function expectError(result: Result<void>, error: RoomErrorCode): void {
 
 function setup(playerCount = 3, config: Partial<FakeAnswerConfig> = {}, questions = [MERCURY]) {
   let time = 1_000_000;
-  const ids = ["a", "b", "c", "d"].slice(0, playerCount);
+  const ids = Array.from({ length: playerCount }, (_, index) => String.fromCharCode(97 + index));
   const players = ids.map((id) => ({
     id,
     nickname: `Player${id.toUpperCase()}`,

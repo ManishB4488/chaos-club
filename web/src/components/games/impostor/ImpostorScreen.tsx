@@ -67,7 +67,7 @@ export function ImpostorScreen({ room, game, actions }: ImpostorScreenProps) {
           <h2 className="font-display text-3xl font-bold">Check your secret</h2>
           <p className="text-lg text-ink-soft">
             Reveal your secret privately, then hide it again before anyone sees. The crew all share one secret
-            word. One player is the impostor and does not get the word. Give clues to find out who.
+            word. One or more players are impostors and do not get the word. Give clues to find out who.
           </p>
         </Card>
       );

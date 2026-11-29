@@ -16,7 +16,7 @@ function expectError(result: Result<void>, error: RoomErrorCode): void {
 
 function setup(playerCount = 3, config: Partial<MltConfig> = {}, questions: MltQuestion[] = sampleQuestions()) {
   let time = 1_000_000;
-  const players = ["A", "B", "C", "D"].slice(0, playerCount).map((name) => ({
+  const players = Array.from({ length: playerCount }, (_, index) => String.fromCharCode(65 + index)).map((name) => ({
     id: name.toLowerCase(),
     nickname: name,
     avatar: "cat" as const,
@@ -46,6 +46,10 @@ const vote = (game: MostLikelyToGame, voter: string, target: string) =>
   game.handleAction(voter, { type: "vote", targetId: target });
 
 describe("starting", () => {
+  it("supports ten participants in the voting state", () => {
+    const { game } = setup(10);
+    expect(game.viewFor("a").participants).toHaveLength(10);
+  });
   it("opens round 1 with a question and nobody voted", () => {
     const { game } = setup();
     const view = game.viewFor("a");

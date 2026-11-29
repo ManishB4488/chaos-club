@@ -6,7 +6,7 @@ export type ImpostorCategory = (typeof IMPOSTOR_CATEGORIES)[number];
 
 /** Everything a player can do in this game. Which one is allowed depends on the step. */
 export const impostorActionSchema = z.discriminatedUnion("type", [
-  z.strictObject({ type: z.literal("clue"), text: z.string().min(1).max(40) }),
+  z.strictObject({ type: z.literal("next-turn") }),
   z.strictObject({ type: z.literal("ready") }),
   z.strictObject({ type: z.literal("vote"), targetId: z.string().min(1).max(64) }),
   z.strictObject({ type: z.literal("guess"), text: z.string().min(1).max(40) }),
@@ -21,7 +21,7 @@ export type ImpostorSecret = { role: "crew"; word: string } | { role: "impostor"
 
 export type ImpostorStep =
   | "words" // everyone reads their own secret word
-  | "clues" // one clue each, in turn
+  | "clues" // one verbal clue each, in turn; clue text is never submitted
   | "discussion" // talk it over
   | "voting" // secret vote
   | "guess" // a caught impostor guesses the crew's word
@@ -38,8 +38,10 @@ export type ImpostorParticipant = {
 };
 
 export type ImpostorOutcome = {
-  /** Only present once voting has closed, when the impostor is no longer a secret. */
-  impostorId: string;
+  /** The caught suspect can be shown during the guess step; the full team is revealed at results. */
+  impostorIds: string[];
+  /** The single impostor selected by the vote and given the final guess. */
+  impostorId: string | null;
   caught: boolean;
   votes: { voterId: string; targetId: string }[];
   counts: Record<string, number>;
@@ -81,8 +83,8 @@ export type ImpostorView = {
   participants: ImpostorParticipant[];
   clueOrder: string[];
   currentSpeakerId: string | null;
-  /** Clues are public: everyone sees every clue and who gave it. */
-  clues: { playerId: string; text: string }[];
+  /** Completed verbal clue turns. The website never collects or stores clue text. */
+  clues: { playerId: string }[];
   readyIds: string[];
   votedIds: string[];
   myVote: string | null;

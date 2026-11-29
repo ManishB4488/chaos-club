@@ -555,7 +555,7 @@ export class DrawItWrongGame implements GameInstance {
         pointsGained[playerId] = (pointsGained[playerId] ?? 0) + (GUESS_POINTS[index] ?? 1);
       });
       pointsGained[this.artistId] =
-        (pointsGained[this.artistId] ?? 0) + this.correct.length * ARTIST_POINTS_PER_GUESSER;
+        (pointsGained[this.artistId] ?? 0) + Math.min(3, this.correct.length * ARTIST_POINTS_PER_GUESSER);
       const first = this.correct[0];
       if (first) this.firstGuesses.set(first, (this.firstGuesses.get(first) ?? 0) + 1);
       this.artistCorrect.set(this.artistId, (this.artistCorrect.get(this.artistId) ?? 0) + this.correct.length);

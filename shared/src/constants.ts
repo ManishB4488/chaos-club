@@ -11,15 +11,15 @@ export type GameId = (typeof GAME_IDS)[number];
 
 /** Room-wide limits (decision D-008 and the master prompt). */
 export const ROOM_MIN_PLAYERS = 2;
-export const ROOM_MAX_PLAYERS = 4;
+export const ROOM_MAX_PLAYERS = 10;
 
 /** Per-game player limits. The SERVER enforces these; the UI only displays them. */
 export const GAME_PLAYER_LIMITS: Record<GameId, { min: number; max: number }> = {
-  "most-likely-to": { min: 2, max: 4 },
-  impostor: { min: 3, max: 4 },
-  roast: { min: 2, max: 4 },
-  "fake-answer": { min: 2, max: 4 },
-  "draw-it-wrong": { min: 2, max: 4 },
+  "most-likely-to": { min: 2, max: 10 },
+  impostor: { min: 3, max: 10 },
+  roast: { min: 2, max: 10 },
+  "fake-answer": { min: 2, max: 10 },
+  "draw-it-wrong": { min: 2, max: 10 },
 };
 
 /** Room codes: 6 characters, no look-alike characters (no 0, O, 1, I, L). */
@@ -45,5 +45,8 @@ export const AVATAR_IDS = [
 export type AvatarId = (typeof AVATAR_IDS)[number];
 
 /** Player colors. There must always be at least as many as ROOM_MAX_PLAYERS. */
-export const PLAYER_COLORS = ["grape", "volt", "tangerine", "bubblegum", "sunny"] as const;
+export const PLAYER_COLORS = [
+  "grape", "volt", "tangerine", "bubblegum", "sunny",
+  "mint", "coral", "cyan", "lavender", "lime",
+] as const;
 export type PlayerColor = (typeof PLAYER_COLORS)[number];

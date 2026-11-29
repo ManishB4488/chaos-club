@@ -26,7 +26,7 @@ import { GameSection } from "./GameSection";
 
 export type LobbyActions = {
   leave: () => Promise<void>;
-  selectGame: (gameId: GameId) => Promise<string | null>;
+  selectGame: (gameId: GameId, impostorCount?: number | null) => Promise<string | null>;
   start: () => Promise<string | null>;
   kick: (playerId: string) => Promise<string | null>;
   vote: (targetId: string) => Promise<string | null>;
@@ -201,8 +201,8 @@ export function Lobby({ room, online, actions }: LobbyProps) {
             <p className="text-ink-soft">Room code</p>
             <p className="font-display text-5xl font-bold tracking-widest">{room.code}</p>
           </div>
-          <Badge tone="volt">
-            {room.players.length} of {room.maxPlayers} players
+          <Badge tone={room.players.length >= room.maxPlayers ? "sunny" : "volt"}>
+            {room.players.length} of {room.maxPlayers} players{room.players.length >= room.maxPlayers ? " · Full" : ""}
           </Badge>
         </div>
 
@@ -232,14 +232,14 @@ export function Lobby({ room, online, actions }: LobbyProps) {
 
       <Card padding="lg" className="flex flex-col gap-5">
         <h2 className="font-display text-2xl font-semibold">Players</h2>
-        <ul className="flex flex-col gap-4">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {room.players.map((player) => (
-            <li key={player.id} className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <li key={player.id} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
               <Avatar
                 avatar={player.avatar}
                 color={player.color}
                 label={player.nickname}
-                size="lg"
+                size={room.players.length > 6 ? "md" : "lg"}
                 isHost={player.isHost}
                 status={player.connected ? "connected" : "disconnected"}
               />
@@ -267,6 +267,11 @@ export function Lobby({ room, online, actions }: LobbyProps) {
         </ul>
         {room.players.length < 2 && room.phase === "lobby" && (
           <p className="text-ink-soft">Waiting for friends to join. Share the code or the link.</p>
+        )}
+        {room.players.length >= room.maxPlayers && room.phase === "lobby" && (
+          <p role="status" className="rounded-xl border border-sunny/40 bg-sunny/10 p-3 font-semibold text-sunny">
+            Room full — all {room.maxPlayers} player spots are taken. {isHost ? "You can start the selected game." : "Waiting for the host to start."}
+          </p>
         )}
         {kickError && (
           <p role="alert" className="font-semibold text-bubblegum">

@@ -8,7 +8,7 @@ export const ROAST_ANSWER_MAX_LENGTH = 140;
 
 export const roastActionSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("submit"), text: z.string().min(1).max(ROAST_ANSWER_MAX_LENGTH) }),
-  /** 3 or 4 players: pick the funniest answer that is not your own. */
+  /** 3 or more players: pick the funniest answer that is not your own. */
   z.strictObject({ type: z.literal("vote"), answerId: z.string().min(1).max(32) }),
   /** 2 players: rate the other player's answer from 1 to 3 stars. */
   z.strictObject({
@@ -65,7 +65,7 @@ export type RoastView = {
   prompt: string | null;
   stepEndsAt: number | null;
   stepDurationMs: number | null;
-  /** "pick" with 3 or 4 players, "stars" with 2. */
+  /** "pick" with 3 or more players, "stars" with 2. */
   mode: "pick" | "stars";
   participants: RoastParticipant[];
   submittedIds: string[];

@@ -37,6 +37,8 @@ export type GameContext = {
   players: GamePlayer[];
   now: () => number;
   random: () => number;
+  /** Optional host override for the Impostor game. */
+  impostorCount?: number;
   /** Whether a player is connected right now. */
   isConnected: (playerId: string) => boolean;
   /** Lets a game pass on a player's report. */

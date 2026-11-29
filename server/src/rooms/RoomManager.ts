@@ -102,6 +102,7 @@ export class RoomManager {
       hostId: player.id,
       players: [player],
       selectedGame: null,
+      impostorCountOverride: null,
       countdownEndsAt: null,
       createdAt: this.now(),
       emptySince: null,
@@ -212,15 +213,22 @@ export class RoomManager {
 
   // ---------- lobby actions (host only) ----------
 
-  selectGame(socketId: string, gameId: GameId): Result<{ code: string }> {
+  selectGame(socketId: string, gameId: GameId, impostorCount?: number | null): Result<{ code: string }> {
     const located = this.locate(socketId);
     if (!located) return fail("NOT_IN_ROOM");
     const { room, player } = located;
     if (room.hostId !== player.id) return fail("NOT_HOST");
     if (room.phase !== "lobby") return fail("ROOM_LOCKED");
     if (room.players.length > GAME_PLAYER_LIMITS[gameId].max) return fail("TOO_MANY_PLAYERS");
+    if (gameId === "impostor" && impostorCount != null) {
+      const allowedMax = room.players.length >= 8 ? 3 : room.players.length >= 6 ? 2 : 1;
+      if (!Number.isInteger(impostorCount) || impostorCount < 1 || impostorCount > allowedMax || impostorCount >= room.players.length) {
+        return fail("INVALID_INPUT");
+      }
+    }
 
     room.selectedGame = gameId;
+    room.impostorCountOverride = gameId === "impostor" ? (impostorCount ?? null) : null;
     return ok({ code: room.code });
   }
 
@@ -234,6 +242,10 @@ export class RoomManager {
     if (!this.availableGames.includes(room.selectedGame)) return fail("GAME_NOT_AVAILABLE");
     if (this.connectedCount(room) < GAME_PLAYER_LIMITS[room.selectedGame].min) {
       return fail("NOT_ENOUGH_PLAYERS");
+    }
+    if (room.selectedGame === "impostor" && room.impostorCountOverride != null) {
+      const allowedMax = room.players.length >= 8 ? 3 : room.players.length >= 6 ? 2 : 1;
+      if (room.impostorCountOverride > allowedMax) room.impostorCountOverride = null;
     }
 
     room.phase = "starting";
@@ -423,6 +435,7 @@ export class RoomManager {
       game: room.game ? room.game.viewFor(playerId) : null,
       minPlayersForGame: game ? GAME_PLAYER_LIMITS[game].min : null,
       maxPlayers: ROOM_MAX_PLAYERS,
+      impostorCountOverride: room.impostorCountOverride,
       countdownEndsAt: room.countdownEndsAt,
       serverTime: this.now(),
     };
@@ -461,6 +474,7 @@ export class RoomManager {
       })),
       now: this.now,
       random: this.random,
+      impostorCount: room.impostorCountOverride ?? undefined,
       isConnected: (playerId) => room.players.some((p) => p.id === playerId && p.connected),
       reportContent: (entry) => {
         this.reports.push({ ...entry, roomCode: room.code, createdAt: this.now() });
