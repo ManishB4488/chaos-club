@@ -31,27 +31,69 @@ export type GameContent = {
 export function createGameFactories(content: GameContent): GameFactories {
   const factories: GameFactories = {
     "most-likely-to": (context) =>
-      new MostLikelyToGame({ ...context, questions: content.mltQuestions, config: content.mltConfig }),
+      new MostLikelyToGame({
+        ...context,
+        questions: content.mltQuestions,
+        config: {
+          voteMs: 20_000 + Math.max(0, context.players.length - 4) * 2_000,
+          revealMs: 8_000 + Math.max(0, context.players.length - 4) * 1_000,
+          ...content.mltConfig,
+        },
+      }),
   };
 
   const words = content.impostorWords;
   if (words) {
     factories.impostor = (context) =>
-      new ImpostorGame({ ...context, words, config: content.impostorConfig });
+      new ImpostorGame({
+        ...context,
+        words,
+        config: {
+          clueMs: context.players.length >= 7 ? 15_000 : context.players.length >= 5 ? 20_000 : 30_000,
+          voteMs: 20_000 + Math.max(0, context.players.length - 4) * 2_000,
+          resultMs: 10_000 + Math.max(0, context.players.length - 4) * 1_500,
+          ...content.impostorConfig,
+        },
+      });
   }
   const prompts = content.roastPrompts;
   if (prompts) {
-    factories.roast = (context) => new RoastGame({ ...context, prompts, config: content.roastConfig });
+    factories.roast = (context) =>
+      new RoastGame({
+        ...context,
+        prompts,
+        config: {
+          votingMs: 20_000 + Math.max(0, context.players.length - 4) * 3_000,
+          revealMs: 10_000 + Math.max(0, context.players.length - 4) * 1_500,
+          ...content.roastConfig,
+        },
+      });
   }
   const trivia = content.triviaQuestions;
   if (trivia) {
     factories["fake-answer"] = (context) =>
-      new FakeAnswerGame({ ...context, questions: trivia, config: content.fakeAnswerConfig });
+      new FakeAnswerGame({
+        ...context,
+        questions: trivia,
+        config: {
+          choosingMs: 25_000 + Math.max(0, context.players.length - 4) * 2_000,
+          revealMs: 10_000 + Math.max(0, context.players.length - 4) * 1_000,
+          ...content.fakeAnswerConfig,
+        },
+      });
   }
   const drawWords = content.drawWords;
   if (drawWords) {
     factories["draw-it-wrong"] = (context) =>
-      new DrawItWrongGame({ ...context, words: drawWords, config: content.drawConfig });
+      new DrawItWrongGame({
+        ...context,
+        words: drawWords,
+        config: {
+          roundsPerPlayer: context.players.length >= 6 ? 1 : 2,
+          revealMs: 8_000 + Math.max(0, context.players.length - 4) * 1_000,
+          ...content.drawConfig,
+        },
+      });
   }
   return factories;
 }

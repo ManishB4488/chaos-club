@@ -120,10 +120,10 @@ describe("creating and joining", () => {
     expectError(manager.joinRoom(code, profile("pRiYa", "volt"), "s2"), "NICKNAME_TAKEN");
   });
 
-  it("rejects a fifth player", () => {
+  it("rejects an eleventh player, because a room holds 10", () => {
     const { manager } = setup();
-    const { code } = fillRoom(manager, ["A", "B", "C", "D"]);
-    expectError(manager.joinRoom(code, profile("E"), "s5"), "ROOM_FULL");
+    const { code } = fillRoom(manager, ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"]);
+    expectError(manager.joinRoom(code, profile("K"), "s11"), "ROOM_FULL");
   });
 
   it("gives a free color when the wanted one is taken", () => {
@@ -363,16 +363,29 @@ describe("running a game inside a room", () => {
     expect(view?.game?.gameId).toBe("most-likely-to");
   });
 
-  it("passes votes to the game and keeps them secret from the others", () => {
-    const { manager, code, ids } = gameSetup();
-    unwrap(manager.gameAction("s1", "most-likely-to", voteFor(ids[1] ?? "")));
-    const seenByOther = manager.viewFor(code, ids[1] ?? "");
-    const game = seenByOther?.game;
-    expect(game && "votedIds" in game ? game.votedIds : undefined).toEqual([ids[0]]);
-    expect(JSON.stringify(seenByOther)).not.toContain("targetId");
-    unwrap(manager.gameAction("s2", "most-likely-to", voteFor(ids[0] ?? "")));
-    expect(manager.viewFor(code, ids[0] ?? "")?.game?.step).toBe("reveal");
-  });
+  
+it("passes votes to the game and keeps them secret from the others", () => {
+  const { manager, code, ids } = gameSetup();
+
+  unwrap(manager.gameAction("s1", "most-likely-to", voteFor(ids[1] ?? "")));
+
+  const seenByOther = manager.viewFor(code, ids[1] ?? "");
+  const game = seenByOther?.game;
+
+  expect(game?.gameId).toBe("most-likely-to");
+
+  if (game?.gameId !== "most-likely-to") {
+    throw new Error("Expected a Most Likely To game view");
+  }
+
+  expect(game.votedIds).toEqual([ids[0]]);
+  expect(JSON.stringify(seenByOther)).not.toContain("targetId");
+
+  unwrap(manager.gameAction("s2", "most-likely-to", voteFor(ids[0] ?? "")));
+
+  expect(manager.viewFor(code, ids[0] ?? "")?.game?.step).toBe("reveal");
+});
+
 
   it("refuses game actions when no matching game is running", () => {
     const { manager } = setup({ availableGames: ["most-likely-to"] });

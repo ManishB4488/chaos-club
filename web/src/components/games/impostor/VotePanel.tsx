@@ -111,7 +111,7 @@ export function GuessView({
   const outcome = game.outcome;
   if (!outcome) return null;
 
-  const impostor = game.participants.find((player) => player.id === outcome.impostorId);
+  const impostor = outcome.impostorId ? game.participants.find((player) => player.id === outcome.impostorId) : null;
   const iAmImpostor = outcome.impostorId === room.selfId;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -163,7 +163,7 @@ export function GuessView({
           <h2 className="font-display text-3xl font-bold">
             {impostor?.nickname ?? "Someone"} was caught!
           </h2>
-          <p className="text-lg text-ink-soft">They get one guess at the crew word. Waiting for it.</p>
+          <p className="text-lg text-ink-soft">The caught impostor gets one guess at the crew word. Any other impostors may still be hiding.</p>
         </>
       )}
     </Card>

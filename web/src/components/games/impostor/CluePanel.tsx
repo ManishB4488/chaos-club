@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useState } from "react";
 import type { ImpostorAction, ImpostorView, RoomView } from "@chaos/shared";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
@@ -9,10 +9,10 @@ import { Card } from "@/components/ui/Card";
 
 type SendAction = (action: ImpostorAction) => Promise<string | null>;
 
-/** Every clue given so far, in speaking order. Clues are public. */
+/** Which players have completed their verbal clue turn. No clue text is stored. */
 export function ClueList({ game, selfId }: { game: ImpostorView; selfId: string }) {
   const byId = new Map(game.participants.map((player) => [player.id, player]));
-  const clueBy = new Map(game.clues.map((clue) => [clue.playerId, clue.text]));
+  const completedIds = new Set(game.clues.map((clue) => clue.playerId));
   const currentIndex = game.currentSpeakerId
     ? game.clueOrder.indexOf(game.currentSpeakerId)
     : game.clueOrder.length;
@@ -20,14 +20,14 @@ export function ClueList({ game, selfId }: { game: ImpostorView; selfId: string 
   if (game.clueOrder.length === 0) return null;
   return (
     <Card padding="md" className="flex flex-col gap-3">
-      <h3 className="font-display text-xl font-semibold">Clues</h3>
+      <h3 className="font-display text-xl font-semibold">Clue turns</h3>
       <ol className="flex flex-col gap-3">
         {game.clueOrder.map((id, index) => {
           const player = byId.get(id);
           if (!player) return null;
-          const clue = clueBy.get(id);
+          const completed = completedIds.has(id);
           const speaking = id === game.currentSpeakerId;
-          const skipped = !clue && !speaking && index < currentIndex;
+          const skipped = !completed && !speaking && index < currentIndex;
           return (
             <li key={id} className="flex items-center gap-3">
               <Avatar avatar={player.avatar} color={player.color} label={player.nickname} size="sm" />
@@ -35,10 +35,8 @@ export function ClueList({ game, selfId }: { game: ImpostorView; selfId: string 
                 {player.nickname}
                 {id === selfId ? " (you)" : ""}
               </span>
-              {clue ? (
-                <span className="rounded-pill border border-sunny/50 bg-sunny/20 px-3 py-1 font-display text-lg font-semibold">
-                  {clue}
-                </span>
+              {completed ? (
+                <Badge tone="sunny">Done</Badge>
               ) : speaking ? (
                 <Badge tone="volt">Speaking now</Badge>
               ) : skipped ? (
@@ -54,9 +52,6 @@ export function ClueList({ game, selfId }: { game: ImpostorView; selfId: string 
   );
 }
 
-const inputClass =
-  "min-h-12 w-full rounded-2xl border-2 border-white/15 bg-night-800 px-4 text-lg text-ink placeholder:text-ink-soft/70";
-
 export function CluesView({
   room,
   game,
@@ -66,63 +61,44 @@ export function CluesView({
   game: ImpostorView;
   onSend: SendAction;
 }) {
-  const inputId = useId();
-  const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const isMyTurn = game.currentSpeakerId === room.selfId;
   const speaker = game.participants.find((player) => player.id === game.currentSpeakerId);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (busy) return;
-    const clue = text.trim();
-    if (!/^\S+$/.test(clue)) {
-      setError("Use exactly one word, with no spaces.");
-      return;
-    }
+  async function nextTurn() {
+    if (busy || !isMyTurn) return;
     setBusy(true);
     setError(null);
-    const message = await onSend({ type: "clue", text: clue });
+    const message = await onSend({ type: "next-turn" });
     setBusy(false);
     if (message) setError(message);
-    else setText("");
   }
 
   return (
     <div className="flex flex-col gap-6">
       <Card accent={isMyTurn ? "sunny" : undefined} padding="lg" className="flex flex-col gap-4">
         {isMyTurn ? (
-          <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-            <label htmlFor={inputId} className="font-display text-2xl font-bold">
-              Your turn: give one clue
-            </label>
-            <p className="text-ink-soft">One word that hints at your secret word without saying it.</p>
-            <input
-              id={inputId}
-              value={text}
-              onChange={(event) => setText(event.target.value)}
-              maxLength={24}
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              placeholder="One word"
-              className={inputClass}
-            />
+          <div className="flex flex-col gap-4">
+            <h2 className="font-display text-2xl font-bold">Your turn: give one clue</h2>
+            <p className="text-ink-soft">Say one clue out loud to your friends or on your voice/video call. Do not type it here. When you have finished speaking, tap Next Turn.</p>
             {error && (
               <p role="alert" className="font-semibold text-bubblegum">
                 {error}
               </p>
             )}
-            <Button type="submit" size="lg" fullWidth loading={busy}>
-              Send clue
+            <Button size="lg" fullWidth loading={busy} onClick={nextTurn}>
+              Next Turn
             </Button>
-          </form>
+          </div>
         ) : (
-          <p className="font-display text-2xl font-bold">
-            Waiting for {speaker?.nickname ?? "the next player"} to give a clue.
-          </p>
+          <div className="flex flex-col gap-2">
+            <p className="font-display text-2xl font-bold">
+              {speaker?.nickname ?? "The next player"} is giving a clue.
+            </p>
+            <p className="text-ink-soft">Listen to the clue out loud. Clues are not typed or recorded in the game.</p>
+          </div>
         )}
       </Card>
       <ClueList game={game} selfId={room.selfId} />

@@ -162,7 +162,8 @@ async function sendAction(event: string, payload?: unknown): Promise<string | nu
   return ack.ok ? null : ack.message;
 }
 
-const selectGame = (gameId: GameId) => sendAction(CLIENT_EVENTS.selectGame, { gameId });
+const selectGame = (gameId: GameId, impostorCount?: number | null) =>
+  sendAction(CLIENT_EVENTS.selectGame, { gameId, ...(gameId === "impostor" ? { impostorCount: impostorCount ?? null } : {}) });
 const startGame = () => sendAction(CLIENT_EVENTS.startGame);
 const kickPlayer = (playerId: string) => sendAction(CLIENT_EVENTS.kickPlayer, { playerId });
 const returnToLobby = () => sendAction(CLIENT_EVENTS.returnToLobby);

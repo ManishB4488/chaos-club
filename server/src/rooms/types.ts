@@ -23,6 +23,8 @@ export type Room = {
   /** In join order, so the first connected entry is the longest-present player. */
   players: Player[];
   selectedGame: GameId | null;
+  /** Host override for Impostor; null means automatic. */
+  impostorCountOverride: number | null;
   countdownEndsAt: number | null;
   createdAt: number;
   /** When the last connected player left, or null while someone is connected. */

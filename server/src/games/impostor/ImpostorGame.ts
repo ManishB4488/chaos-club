@@ -45,7 +45,7 @@ export type ImpostorContext = GameContext & {
 };
 
 type RoundPlan = {
-  impostorId: string;
+  impostorIds: string[];
   category: ImpostorCategory;
   crewWord: string;
 };
@@ -54,6 +54,7 @@ type RoundOutcome = {
   votes: { voterId: string; targetId: string }[];
   counts: Record<string, number>;
   caught: boolean;
+  caughtImpostorId: string | null;
   guess: string | null;
   guessCorrect: boolean | null;
   pointsGained: Record<string, number>;
@@ -62,7 +63,6 @@ type RoundOutcome = {
 const fail = (error: RoomErrorCode): Result<void> => ({ ok: false, error });
 const done: Result<void> = { ok: true, value: undefined };
 
-const CLUE_FORMAT = /^[\p{L}\p{N}'-]{1,24}$/u;
 const CREW_VOTE_POINTS = 2;
 const SURVIVAL_POINTS = 3;
 const GUESS_POINTS = 2;
@@ -111,7 +111,7 @@ export class ImpostorGame implements GameInstance {
   private stepDurationMs: number | null = null;
   private clueOrder: string[] = [];
   private clueIndex = 0;
-  private clues: { playerId: string; text: string }[] = [];
+  private clues: { playerId: string }[] = [];
   private ready = new Set<string>();
   private votes = new Map<string, string>();
   private outcome: RoundOutcome | null = null;
@@ -119,24 +119,36 @@ export class ImpostorGame implements GameInstance {
 
   constructor(context: ImpostorContext) {
     this.participants = context.players.map((player) => ({ ...player }));
-    this.config = { ...DEFAULT_IMPOSTOR_CONFIG, ...context.config };
+    this.config = {
+      ...DEFAULT_IMPOSTOR_CONFIG,
+      ...context.config,
+      // Larger groups need a tighter clue phase to keep the round moving.
+      clueMs: context.config?.clueMs ?? (this.participants.length <= 6 ? 20_000 : 15_000),
+    };
     this.now = context.now;
     this.isConnected = context.isConnected;
     this.random = context.random;
 
-    // One round per player, so everybody is the impostor exactly once.
-    const rounds = this.participants.length;
+    // Up to four rounds keeps larger rooms at a sensible pace. In rooms of 2–4,
+    // retain the original one-round-per-player format.
+    const rounds = this.participants.length > 4 ? 4 : this.participants.length;
     const pairs = pickRoundRobin(context.words, rounds, context.random);
     if (pairs.length < rounds) throw new Error("The Impostor game needs more word pairs.");
-    const impostors = shuffle(
-      this.participants.map((p) => p.id),
-      context.random,
+    const maxAllowedImpostors = this.participants.length >= 8 ? 3 : this.participants.length >= 6 ? 2 : 1;
+    const impostorCount = Math.min(
+      this.participants.length - 1,
+      maxAllowedImpostors,
+      Math.max(1, context.impostorCount ?? (this.participants.length >= 6 ? 2 : 1)),
     );
-    this.plan = impostors.map((impostorId, index) => {
+    const shuffledIds = shuffle(this.participants.map((p) => p.id), context.random);
+    this.plan = Array.from({ length: rounds }, (_, index) => {
       const pair = pairs[index]!;
       const swap = context.random() < 0.5;
+      const impostorIds = Array.from({ length: impostorCount }, (_, offset) =>
+        shuffledIds[(index * impostorCount + offset) % shuffledIds.length]!,
+      );
       return {
-        impostorId,
+        impostorIds,
         category: pair.category,
         // Either word of the pair can become the crew word. The other word is not used.
         crewWord: swap ? pair.impostor : pair.crew,
@@ -159,8 +171,8 @@ export class ImpostorGame implements GameInstance {
     const move = parsed.data;
 
     switch (move.type) {
-      case "clue":
-        return this.giveClue(playerId, move.text);
+      case "next-turn":
+        return this.advanceTurn(playerId);
       case "ready":
         return this.markReady(playerId);
       case "vote":
@@ -193,7 +205,7 @@ export class ImpostorGame implements GameInstance {
         }
         return false;
       case "guess":
-        if (this.timeUp(now) || !this.isConnected(this.currentPlan().impostorId)) {
+        if (this.timeUp(now) || this.outcome?.caughtImpostorId == null || !this.isConnected(this.outcome.caughtImpostorId)) {
           this.settleGuess(null);
           return true;
         }
@@ -230,7 +242,7 @@ export class ImpostorGame implements GameInstance {
     }
     const plan = this.currentPlan();
     const secret: ImpostorSecret =
-      playerId === plan.impostorId
+      plan.impostorIds.includes(playerId)
         ? { role: "impostor", word: null }
         : { role: "crew", word: plan.crewWord };
     return { ok: true, value: secret };
@@ -243,7 +255,8 @@ export class ImpostorGame implements GameInstance {
     if (this.outcome && plan && (this.step === "guess" || this.step === "result")) {
       const atResult = this.step === "result";
       outcome = {
-        impostorId: plan.impostorId,
+        impostorIds: atResult ? [...plan.impostorIds] : (this.outcome.caughtImpostorId ? [this.outcome.caughtImpostorId] : []),
+        impostorId: this.outcome.caught ? this.outcome.caughtImpostorId : null,
         caught: this.outcome.caught,
         votes: this.outcome.votes.map((vote) => ({ ...vote })),
         counts: { ...this.outcome.counts },
@@ -277,24 +290,11 @@ export class ImpostorGame implements GameInstance {
 
   // ---------- actions ----------
 
-  private giveClue(playerId: string, text: string): Result<void> {
+  /** The current speaker confirms they have given their clue verbally. No clue text is collected. */
+  private advanceTurn(playerId: string): Result<void> {
     if (this.step !== "clues") return fail("WRONG_STEP");
     if (this.clueOrder[this.clueIndex] !== playerId) return fail("NOT_YOUR_TURN");
-
-    const clue = text.trim();
-    if (!CLUE_FORMAT.test(clue) || containsBlockedWord(clue)) return fail("CLUE_NOT_ALLOWED");
-
-    const plan = this.currentPlan();
-    // The impostor has no word, so there is nothing for their clue to give away.
-    if (playerId !== plan.impostorId) {
-      const ownWord = normalizeWord(plan.crewWord);
-      const normalized = normalizeWord(clue);
-      if (normalized.includes(ownWord) || (normalized.length >= 3 && ownWord.includes(normalized))) {
-        return fail("CLUE_NOT_ALLOWED");
-      }
-    }
-
-    this.clues.push({ playerId, text: clue });
+    this.clues.push({ playerId });
     this.nextSpeaker();
     return done;
   }
@@ -320,8 +320,8 @@ export class ImpostorGame implements GameInstance {
 
   private makeGuess(playerId: string, text: string): Result<void> {
     if (this.step !== "guess") return fail("WRONG_STEP");
-    if (playerId !== this.currentPlan().impostorId) return fail("NOT_YOUR_TURN");
-    if (containsBlockedWord(text)) return fail("CLUE_NOT_ALLOWED");
+    if (playerId !== this.outcome?.caughtImpostorId) return fail("NOT_YOUR_TURN");
+    if (containsBlockedWord(text)) return fail("CONTENT_NOT_ALLOWED");
     this.settleGuess(text.trim());
     return done;
   }
@@ -429,26 +429,30 @@ export class ImpostorGame implements GameInstance {
       counts[targetId] = (counts[targetId] ?? 0) + 1;
     }
 
-    // The impostor is caught only when they alone have the most votes.
+    // One secret vote is cast per player. The single highest-voted suspect is caught;
+    // with multiple impostors, the others may still escape this round.
     const most = Math.max(0, ...Object.values(counts));
     const top = most > 0 ? this.participants.filter((p) => counts[p.id] === most) : [];
-    const caught = top.length === 1 && top[0]?.id === plan.impostorId;
+    const caughtImpostorId = top.length === 1 && plan.impostorIds.includes(top[0]!.id) ? top[0]!.id : null;
+    const caught = caughtImpostorId !== null;
 
     const pointsGained: Record<string, number> = {};
     for (const player of this.participants) pointsGained[player.id] = 0;
     for (const vote of votes) {
-      if (vote.targetId === plan.impostorId && vote.voterId !== plan.impostorId) {
+      if (plan.impostorIds.includes(vote.targetId) && !plan.impostorIds.includes(vote.voterId)) {
         pointsGained[vote.voterId] = (pointsGained[vote.voterId] ?? 0) + CREW_VOTE_POINTS;
         this.bump(this.correctVotes, vote.voterId, 1);
       }
     }
-    if (!caught) {
-      pointsGained[plan.impostorId] = (pointsGained[plan.impostorId] ?? 0) + SURVIVAL_POINTS;
-      this.bump(this.survivals, plan.impostorId, 1);
+    for (const impostorId of plan.impostorIds) {
+      if (impostorId !== caughtImpostorId) {
+        pointsGained[impostorId] = (pointsGained[impostorId] ?? 0) + SURVIVAL_POINTS;
+        this.bump(this.survivals, impostorId, 1);
+      }
     }
     for (const player of this.participants) this.bump(this.scores, player.id, pointsGained[player.id] ?? 0);
 
-    this.outcome = { votes, counts, caught, guess: null, guessCorrect: null, pointsGained };
+    this.outcome = { votes, counts, caught, caughtImpostorId, guess: null, guessCorrect: null, pointsGained };
     if (caught) this.setStep("guess", this.config.guessMs);
     else this.setStep("result", this.config.resultMs);
   }
@@ -457,13 +461,13 @@ export class ImpostorGame implements GameInstance {
   private settleGuess(guess: string | null): void {
     const outcome = this.outcome;
     if (outcome) {
-      const plan = this.currentPlan();
+      const caughtId = outcome.caughtImpostorId;
       outcome.guess = guess;
-      outcome.guessCorrect = guess === null ? false : normalizeWord(guess) === normalizeWord(plan.crewWord);
-      if (outcome.guessCorrect) {
-        outcome.pointsGained[plan.impostorId] = (outcome.pointsGained[plan.impostorId] ?? 0) + GUESS_POINTS;
-        this.bump(this.scores, plan.impostorId, GUESS_POINTS);
-        this.bump(this.correctGuesses, plan.impostorId, 1);
+      outcome.guessCorrect = guess === null ? false : normalizeWord(guess) === normalizeWord(this.currentPlan().crewWord);
+      if (outcome.guessCorrect && caughtId) {
+        outcome.pointsGained[caughtId] = (outcome.pointsGained[caughtId] ?? 0) + GUESS_POINTS;
+        this.bump(this.scores, caughtId, GUESS_POINTS);
+        this.bump(this.correctGuesses, caughtId, 1);
       }
     }
     this.setStep("result", this.config.resultMs);

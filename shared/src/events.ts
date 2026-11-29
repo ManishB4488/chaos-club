@@ -67,7 +67,6 @@ export type RoomErrorCode =
   | "VOTING_CLOSED"
   | "NOT_YOUR_TURN"
   | "WRONG_STEP"
-  | "CLUE_NOT_ALLOWED"
   | "ALREADY_DONE"
   | "CONTENT_NOT_ALLOWED"
   | "ANSWER_NOT_FOUND"
@@ -77,7 +76,7 @@ export type RoomErrorCode =
 export const ROOM_ERROR_MESSAGES: Record<RoomErrorCode, string> = {
   INVALID_INPUT: "Something in that request was not valid. Please check it and try again.",
   ROOM_NOT_FOUND: "That room does not exist. Check the code and try again.",
-  ROOM_FULL: "That room is full.",
+  ROOM_FULL: "That room is full. A room can hold a maximum of 10 players.",
   ROOM_LOCKED: "That room has already started, so nobody can join or change it right now.",
   NICKNAME_TAKEN: "Someone in this room already uses that nickname. Pick another one.",
   INVALID_SESSION: "We could not restore your seat in that room. Please join again.",
@@ -99,7 +98,6 @@ export const ROOM_ERROR_MESSAGES: Record<RoomErrorCode, string> = {
   VOTING_CLOSED: "Voting is closed for this round.",
   NOT_YOUR_TURN: "It is not your turn.",
   WRONG_STEP: "You cannot do that right now.",
-  CLUE_NOT_ALLOWED: "That clue is not allowed. Use one word that does not contain your secret word.",
   ALREADY_DONE: "You have already done that.",
   CONTENT_NOT_ALLOWED: "That is not allowed here. Please keep it friendly and try again.",
   ANSWER_NOT_FOUND: "That answer does not exist.",
@@ -131,6 +129,8 @@ export type RoomView = {
   /** The fewest connected players the selected game needs, or null if no game is selected. */
   minPlayersForGame: number | null;
   maxPlayers: number;
+  /** Host-selected impostor count; null means automatic. */
+  impostorCountOverride?: number | null;
   /** Server clock time (ms) when the start countdown ends, or null. */
   countdownEndsAt: number | null;
   /** Server clock time (ms) when this snapshot was made, so the browser can correct clock differences. */

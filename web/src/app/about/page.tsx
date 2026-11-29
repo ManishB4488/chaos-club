@@ -8,7 +8,7 @@ export default function AboutPage() {
   return (
     <LegalPage title="About">
       <p>
-        {SITE_NAME} is a set of party games for two to four friends. One person creates a private
+        {SITE_NAME} is a set of party games for two to ten friends. One person creates a private
         room, the others join with a code, and everyone plays together in real time on their own
         phone or computer.
       </p>

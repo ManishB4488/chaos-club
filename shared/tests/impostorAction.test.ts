@@ -3,7 +3,8 @@ import { IMPOSTOR_CATEGORIES, impostorActionSchema } from "../src";
 
 describe("impostorActionSchema", () => {
   it("accepts each real action", () => {
-    expect(impostorActionSchema.safeParse({ type: "clue", text: "red" }).success).toBe(true);
+    expect(impostorActionSchema.safeParse({ type: "next-turn" }).success).toBe(true);
+    expect(impostorActionSchema.safeParse({ type: "clue", text: "red" }).success).toBe(false);
     expect(impostorActionSchema.safeParse({ type: "ready" }).success).toBe(true);
     expect(impostorActionSchema.safeParse({ type: "vote", targetId: "abc" }).success).toBe(true);
     expect(impostorActionSchema.safeParse({ type: "guess", text: "pizza" }).success).toBe(true);

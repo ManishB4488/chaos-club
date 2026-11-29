@@ -86,3 +86,25 @@ None recorded yet.
 
 ## Next Task
 Verify Draw It Wrong with real windows and a real phone (drawing on touch is the riskiest part). Then verify Roast and The Fake Answer, run the manual private-secret checks on the live site, and switch the homepage cards on for verified games. After that: final review (word filter, legal pages, contact email) and the remaining roadmap items (profiles, leaderboards, share cards, admin panel).
+
+
+## Player capacity upgrade — implemented; automated checks pass; playtests pending (updated 2026-11-28)
+
+- [x] Shared room maximum and all five game maximums raised to 10 (Impostor minimum remains 3).
+- [x] Added five player colors for distinct identities in a ten-person lobby.
+- [x] Server-side room-capacity validation remains authoritative; room join check is synchronous before the player is added.
+- [x] Scaled timer defaults for larger Who’s Most Likely To, Roast and Fake Answer rooms.
+- [x] Impostor above four players limited to four rounds with shorter clue turns.
+- [x] Draw It Wrong uses one artist round each for rooms of six or more; artist points capped at three per round.
+- [x] Impostor clues are verbal-only; the website records turn completion, not clue text.
+- [x] Private secret reveal discards late server responses after Hide & Pass or when the page is backgrounded.
+- [x] Updated lobby and marketing copy for 2–10 players.
+- [x] Automated checks run by the owner on Windows (2026-11-28): 194 server tests and 40 shared tests pass, typecheck passes, web lint passes, production build passes. (One lint error in GameSection.tsx, a setState inside an effect, was fixed.)
+- [ ] Large-room game tests: only a timer and round-count check exists for the five games at ten players (playerCapacity.test.ts). Full 5 to 10 player playthroughs of Who's Most Likely To, Roast, The Fake Answer and Draw It Wrong are not automated yet.
+- [ ] Complete ten-browser end-to-end playthroughs and mobile/tablet checks.
+- [ ] Review and resolve any remaining hidden player-count assumptions.
+
+
+## Multi-impostor option update
+
+Implemented automatic impostor counts (1 for 3–5 players, 2 for 6–10) with a host override. Host options are constrained by room size: 2 from 6 players and 3 from 8. Each player still casts one secret vote; only a uniquely top-voted impostor is caught and gets the final guess. Other impostors can remain hidden until the round result and earn survival points. The automated tests, typecheck, lint and production build have since been run by the owner and pass (see above). Real playthroughs of the multi-impostor mode, with 6 or more players and the host override, are still pending.

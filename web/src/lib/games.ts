@@ -1,7 +1,13 @@
+
 import type { AccentColor } from "./theme";
 
 export type GameInfo = {
-  id: "most-likely-to" | "impostor" | "roast" | "fake-answer" | "draw-it-wrong";
+  id:
+    | "most-likely-to"
+    | "impostor"
+    | "roast"
+    | "fake-answer"
+    | "draw-it-wrong";
   name: string;
   description: string;
   minPlayers: number;
@@ -18,9 +24,10 @@ export const GAMES: GameInfo[] = [
   {
     id: "most-likely-to",
     name: "Who's Most Likely To?",
-    description: "Secret votes, big reveals. Find out what your friends really think of you.",
+    description:
+      "Secret votes, big reveals. Find out what your friends really think of you.",
     minPlayers: 2,
-    maxPlayers: 4,
+    maxPlayers: 10,
     duration: "About 10 minutes",
     accent: "bubblegum",
     available: true,
@@ -33,27 +40,29 @@ export const GAMES: GameInfo[] = [
   {
     id: "impostor",
     name: "Impostor Word Game",
-    description: "Everyone knows the word except one player. Give clues and spot the impostor.",
+    description:
+      "Everyone knows the word except one player. Give clues and spot the impostor.",
     minPlayers: 3,
-    maxPlayers: 4,
+    maxPlayers: 10,
     duration: "About 15 minutes",
     accent: "volt",
     available: true,
     rules: [
       "The crew get a secret word. One player is the impostor and gets no word. Reveal your secret privately.",
-      "Take turns giving a one-word clue that hints at the word without saying it. The impostor has to bluff.",
+      "Take turns giving clues out loud. The website tracks whose turn it is but never collects typed clues. The impostor has to bluff.",
       "Discuss, then vote for the impostor. If they are caught, they get one guess at the crew word.",
     ],
   },
   {
     id: "roast",
     name: "Roast Your Friends",
-    description: "Write the funniest answer to a ridiculous situation. Friends vote for the best.",
+    description:
+      "Write the funniest answer to a ridiculous situation. Friends vote for the best.",
     minPlayers: 2,
-    maxPlayers: 4,
+    maxPlayers: 10,
     duration: "About 10 minutes",
     accent: "tangerine",
-    available: false,
+    available: true,
     rules: [
       "A funny situation appears.",
       "Everyone writes a secret answer.",
@@ -63,12 +72,13 @@ export const GAMES: GameInfo[] = [
   {
     id: "fake-answer",
     name: "The Fake Answer",
-    description: "Invent a believable lie for a strange trivia question, then spot the real answer.",
+    description:
+      "Invent a believable lie for a strange trivia question, then spot the real answer.",
     minPlayers: 2,
-    maxPlayers: 4,
+    maxPlayers: 10,
     duration: "About 15 minutes",
     accent: "grape",
-    available: false,
+    available: true,
     rules: [
       "A strange trivia question appears.",
       "Everyone writes a fake answer that sounds believable.",
@@ -78,12 +88,13 @@ export const GAMES: GameInfo[] = [
   {
     id: "draw-it-wrong",
     name: "Draw It Wrong",
-    description: "One player draws a secret word with silly limits while the others guess.",
+    description:
+      "One player draws a secret word with silly limits while the others guess.",
     minPlayers: 2,
-    maxPlayers: 4,
+    maxPlayers: 10,
     duration: "About 15 minutes",
     accent: "sunny",
-    available: false,
+    available: true,
     rules: [
       "One player secretly picks a word to draw.",
       "They draw it while everyone else types guesses.",

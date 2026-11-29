@@ -33,7 +33,7 @@ function expectError(result: Result<unknown>, error: RoomErrorCode): void {
 
 function setup(playerCount = 3, config: Partial<DrawConfig> = {}) {
   let time = 1_000_000;
-  const ids = ["a", "b", "c", "d"].slice(0, playerCount);
+  const ids = Array.from({ length: playerCount }, (_, index) => String.fromCharCode(97 + index));
   const players = ids.map((id) => ({
     id,
     nickname: `Player${id.toUpperCase()}`,
@@ -93,6 +93,15 @@ const line = (id: number, overrides: Record<string, unknown> = {}) => ({
 });
 
 describe("secret words", () => {
+  it("supports a ten-player game with one artist turn each", () => {
+    const s = setup(10, { roundsPerPlayer: 1 });
+    expect(s.game.viewFor(s.ids[0] ?? "").totalRounds).toBe(10);
+  });
+  it("supports ten players with one artist turn each when configured for a large room", () => {
+    const s = setup(10, { roundsPerPlayer: 1 });
+    expect(s.game.viewFor(s.ids[0] ?? "").totalRounds).toBe(10);
+  });
+
   it("offers the artist three words from different categories, and tells guessers nothing", () => {
     const s = setup();
     const artist = artistOf(s);

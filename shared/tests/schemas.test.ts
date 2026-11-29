@@ -34,5 +34,7 @@ describe("GAME_PLAYER_LIMITS", () => {
   it("requires 3 players for the Impostor game and 2 for the others", () => {
     expect(GAME_PLAYER_LIMITS.impostor.min).toBe(3);
     expect(GAME_PLAYER_LIMITS["most-likely-to"].min).toBe(2);
+    expect(GAME_PLAYER_LIMITS.impostor.max).toBe(10);
+    for (const limits of Object.values(GAME_PLAYER_LIMITS)) expect(limits.max).toBe(10);
   });
 });

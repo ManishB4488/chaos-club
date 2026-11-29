@@ -34,6 +34,11 @@ const COLORS: Record<PlayerColor, string> = {
   tangerine: "bg-tangerine",
   bubblegum: "bg-bubblegum",
   sunny: "bg-sunny",
+  mint: "bg-mint",
+  coral: "bg-coral",
+  cyan: "bg-cyan",
+  lavender: "bg-lavender",
+  lime: "bg-lime",
 };
 
 const SIZES = {

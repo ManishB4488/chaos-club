@@ -13,7 +13,7 @@ Architecture is never changed silently. Every change is recorded here with the o
 | D-005 | Tooling | **Updated:** Node.js 22 or newer LTS (owner develops on Node 24.11.1), npm, Vitest. Root `package.json` declares `engines: node >=22`. |
 | D-006 | Testing | Playwright for end-to-end multiplayer tests. |
 | D-007 | Hosting | Plan for Railway initially; stay portable. **No deployment and no paid services without explicit owner approval.** |
-| D-008 | Min players | Most Likely To 2-4; Impostor 3-4; Roast 2-4; Fake Answer 2-4; Draw It Wrong 2-4. Shown in each lobby and enforced on the server. |
+| D-008 | Player capacity (updated 2026-11-27) | Room capacity is 2–10. Most Likely To, Roast, Fake Answer and Draw It Wrong support 2–10; Impostor supports 3–10. Enforced by the server and displayed in the lobby. |
 | D-009 | Impostor | Related-word mode first. No-word mode is a future optional feature. |
 | D-010 | Accounts | Guests need no registration. Initial version has a secure admin-only login. Player accounts and personal stats come later. |
 | D-011 | Language | English first. Content architecture ready for future Hinglish. Appropriate moderation. |
@@ -41,7 +41,7 @@ Note: D-023 to D-025 were approved by the owner's delegation ("do whatever is be
 | D-031 | Moderation | A starter word filter (whole words only) is used for clues and guesses. Its list is short and MUST be replaced or extended with a maintained list and reviewed before the site goes public. |
 | D-032 | One program for production | In production the website and the game server run as ONE Node program on ONE address (`server/src/combined.ts`, built with `npm run build:prod`, started with `npm run start:prod`). This is the documented Next.js custom-server pattern with Socket.IO sharing the same HTTP server. It cannot run on Vercel (serverless). Development keeps the two separate programs. In production the browser connects to the page's own address. This resolves D-023: `tsx` stays and becomes a runtime dependency. |
 | D-033 | Hosting | Deployed by the owner on Render (free tier) as one program (D-032). Known limits of the free tier: the service sleeps after about 15 minutes without traffic and takes about a minute to wake; it can restart at any time, which ends games in progress. A paid always-on instance removes this. Vercel is not used because the game needs a program that stays running. |
-| D-034 | Roast Your Friends | Prompts (content/en/roast-prompts.json, 110) approved by owner delegation. Prompts about a player use the placeholder {name}, filled with a player's nickname, taking turns. Scoring as in SCORING_RULES.md: 3 or 4 players pick the funniest answer (+2 per vote, +1 to the answer with the most votes, shared on a tie); 2 players rate the other's answer 1 to 3 stars. Answers are anonymous until the reveal and screened by the starter word filter. Players can report an answer; reports are kept in memory for review (admin panel later). |
+| D-034 | Roast Your Friends | Prompts (content/en/roast-prompts.json, 110) approved by owner delegation. Prompts about a player use the placeholder {name}, filled with a player's nickname, taking turns. Scoring as in SCORING_RULES.md: 3 or more players pick the funniest answer (+2 per vote, +1 to the answer with the most votes, shared on a tie); 2 players rate the other's answer 1 to 3 stars. Answers are anonymous until the reveal and screened by the starter word filter. Players can report an answer; reports are kept in memory for review (admin panel later). |
 | D-035 | Impostor mode (supersedes D-009 and D-029) | On the owner's explicit requirement: the crew receive the secret word, and the impostor is told they are the impostor and receives NO word. The earlier related-word mode (impostor gets a similar word, nobody told their role) is dropped. The second word of each pair in impostor-words.json is no longer used. |
 | D-036 | Private secret delivery (security requirement) | Secrets (a player's role and word) are never part of any room update or broadcast, never logged, and never stored in the browser. A player gets their own secret only as the direct reply to their own request (`game:secret`). The server decides WHO is asking from the connection itself (never from the request), and re-checks room membership and the round step on EVERY request, so refreshes, reconnects and stale connections never reuse an old answer. The browser keeps the secret only in the memory of the component that asked; Hide and Pass clears it, as does the page going to the background, a 15 second timer and every change of step. The crew word becomes public to everyone only in the round result, after the votes and the impostor's guess are final. This feature is NOT complete until the automated checks and the owner's manual browser checks pass. |
 | D-037 | The Fake Answer | The 112 trivia questions (content/en/fake-answer-trivia.json) are approved by owner delegation; the owner should check the ANSWERS for accuracy. Scoring as in SCORING_RULES.md, with ONE change: a fake answer that matches the real answer is NOT refused (the earlier plan). Refusing would let a player find the real answer by trying guesses, so such a fake is quietly set aside and the writer is not told. Identical fakes are merged and every writer is credited. A player never sees their own fake among the options. Reports on fake answers are kept for review like Roast reports. Reporting the real answer (or your own fake) returns the same plain success as any other report but is not recorded, so nobody can find the real answer by reporting each option in turn. |
@@ -58,3 +58,16 @@ Note: D-023 to D-025 were approved by the owner's delegation ("do whatever is be
 ## Open questions
 
 None at this time.
+
+
+## Multiplayer capacity update (2026-11-27)
+
+- Room and game maximum: 10 players.
+- Player palette expanded to ten distinct colors so a full lobby does not repeat colors.
+- Impostor games above four players use four rounds and shorter clue turns (20 seconds for 5–6 players; 15 seconds for 7–10 players).
+- Draw It Wrong uses one artist round per player at 6+ players, and artist points are capped at 3 per round to preserve the former maximum.
+- Voting/reveal timers in Who’s Most Likely To, Roast Your Friends and The Fake Answer scale upward with larger rooms.
+
+- Impostor clue delivery is verbal-only: players speak in person or over their own voice/video call, then the current speaker taps Next Turn. The app stores only completed turn IDs and never accepts clue text.
+
+| D-038 | Multi-impostor mode | Impostor count defaults to 1 for 3–5 players and 2 for 6–10 players. The host may override to 1–3, with 2 available from 6 players and 3 from 8. Each player votes for one suspect; only the unique highest-voted impostor is caught and gets the final guess, while other impostors may survive. All impostors are revealed at round results. |

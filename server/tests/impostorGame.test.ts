@@ -31,14 +31,15 @@ function expectError(result: Result<unknown>, error: RoomErrorCode): void {
   if (!result.ok) expect(result.error).toBe(error);
 }
 
-function setup(playerCount = 3) {
+function setup(playerCount = 3, impostorCount?: number) {
   let time = 1_000_000;
-  const ids = ["a", "b", "c", "d"].slice(0, playerCount);
+  const ids = Array.from({ length: playerCount }, (_, index) => String.fromCharCode(97 + index));
   const players = ids.map((id) => ({
     id,
     nickname: id.toUpperCase(),
     avatar: "cat" as const,
-    color: "grape" as const,
+    color:
+      (["grape", "volt", "tangerine", "bubblegum", "sunny", "mint", "coral", "cyan", "lavender", "lime"] as const)[ids.indexOf(id)] ?? "grape",
   }));
   const connected = new Set(ids);
   const game = new ImpostorGame({
@@ -46,6 +47,7 @@ function setup(playerCount = 3) {
     words: PAIRS,
     now: () => time,
     random: seededRandom(11),
+    impostorCount,
     isConnected: (id) => connected.has(id),
     config: CONFIG,
   });
@@ -85,7 +87,7 @@ function toClues(s: Setup) {
 }
 function giveClues(s: Setup) {
   for (let i = 0; i < s.ids.length; i++) {
-    expect(act(s.game, speaker(s.game, s.ids), { type: "clue", text: "hint" }).ok).toBe(true);
+    expect(act(s.game, speaker(s.game, s.ids), { type: "next-turn" }).ok).toBe(true);
   }
 }
 function allReady(s: Setup) {
@@ -105,6 +107,35 @@ function ringVote(s: Setup) {
 }
 
 describe("secrets", () => {
+  it("uses four rounds in rooms larger than four players", () => {
+    const s = setup(10);
+    expect(s.game.viewFor(s.ids[0] ?? "").totalRounds).toBe(4);
+  });
+
+  it("automatically assigns two impostors in a six-player room", () => {
+    const s = setup(6);
+    const roleSecrets = s.ids.map((id) => s.game.secretFor(id));
+    expect(roleSecrets.filter((entry) => entry.ok && entry.value.role === "impostor")).toHaveLength(2);
+  });
+
+  it("allows an eight-player room to use three impostors when the host overrides the default", () => {
+    const s = setup(8, 3);
+    const roleSecrets = s.ids.map((id) => s.game.secretFor(id));
+    expect(roleSecrets.filter((entry) => entry.ok && entry.value.role === "impostor")).toHaveLength(3);
+  });
+
+  it("does not expose the full impostor team during the caught-player guess step", () => {
+    const s = setup(6);
+    toVoting(s);
+    const secrets = s.ids.map((id) => ({ id, result: s.game.secretFor(id) }));
+    const impostorIds = secrets.filter((entry) => entry.result.ok && entry.result.value.role === "impostor").map((entry) => entry.id);
+    const caught = impostorIds[0]!;
+    for (const id of s.ids) vote(s, id, id === caught ? (s.ids.find((other) => other !== caught) ?? "") : caught);
+    const view = s.game.viewFor(s.ids[0]!);
+    expect(view.step).toBe("guess");
+    expect(view.outcome?.impostorIds).toEqual([caught]);
+  });
+
   it("gives the crew the word and tells the impostor only their role, with no word", () => {
     const s = setup();
     const r = roles(s.game, s.ids);
@@ -206,35 +237,24 @@ describe("clues", () => {
     toClues(s);
     const current = speaker(s.game, s.ids);
     const other = s.ids.find((id) => id !== current) ?? "";
-    expectError(act(s.game, other, { type: "clue", text: "hint" }), "NOT_YOUR_TURN");
+    expectError(act(s.game, other, { type: "next-turn" }), "NOT_YOUR_TURN");
   });
 
-  it("rejects clues that are not one word or are blocked", () => {
+  it("does not accept or collect typed clue text", () => {
     const s = setup();
     toClues(s);
     const current = speaker(s.game, s.ids);
-    expectError(act(s.game, current, { type: "clue", text: "red hot" }), "CLUE_NOT_ALLOWED");
-    expectError(act(s.game, current, { type: "clue", text: "shit" }), "CLUE_NOT_ALLOWED");
-    expect(act(s.game, current, { type: "clue", text: "hint" }).ok).toBe(true);
-  });
-
-  it("stops a crew member using their own word, but the impostor has no word to protect", () => {
-    const s = setup();
-    const r = roles(s.game, s.ids);
-    toClues(s);
-    const current = speaker(s.game, s.ids);
-    const attempt = act(s.game, current, { type: "clue", text: `${r.crewWord.toLowerCase()}s` });
-    if (current === r.impostorId) expect(attempt.ok).toBe(true);
-    else expectError(attempt, "CLUE_NOT_ALLOWED");
+    expectError(act(s.game, current, { type: "clue", text: "hint" }), "INVALID_INPUT");
+    expect(act(s.game, current, { type: "next-turn" }).ok).toBe(true);
   });
 
   it("shows every clue to everyone, with who gave it, and moves to the next speaker", () => {
     const s = setup();
     toClues(s);
     const first = speaker(s.game, s.ids);
-    act(s.game, first, { type: "clue", text: "hint" });
+    act(s.game, first, { type: "next-turn" });
     const view = s.game.viewFor("a");
-    expect(view.clues).toEqual([{ playerId: first, text: "hint" }]);
+    expect(view.clues).toEqual([{ playerId: first }]);
     expect(view.currentSpeakerId).not.toBe(first);
   });
 

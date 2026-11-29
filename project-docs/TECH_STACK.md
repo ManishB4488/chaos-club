@@ -28,7 +28,7 @@
 - Modular frontend and backend.
 - Server-authoritative multiplayer game logic.
 - Real-time communication through Socket.IO.
-- Secure private rooms for 2–4 players.
+- Secure private rooms for 2–10 players.
 - Reusable multiplayer game engine.
 
 ## Development Priority

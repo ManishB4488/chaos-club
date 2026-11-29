@@ -10,6 +10,12 @@ const EXAMPLE_PLAYERS: { name: string; avatar: AvatarId; color: PlayerColor; hos
   { name: "Sam", avatar: "ghost", color: "grape" },
   { name: "Alex", avatar: "pizza", color: "tangerine" },
   { name: "Jo", avatar: "cat", color: "bubblegum" },
+  { name: "Mia", avatar: "bird", color: "sunny" },
+  { name: "Leo", avatar: "fish", color: "mint" },
+  { name: "Zoe", avatar: "rabbit", color: "coral" },
+  { name: "Max", avatar: "bot", color: "cyan" },
+  { name: "Ivy", avatar: "skull", color: "lavender" },
+  { name: "Kai", avatar: "dog", color: "lime" },
 ];
 
 export function Hero() {
@@ -31,9 +37,9 @@ export function Hero() {
             <p className="text-sm text-ink-soft">Example room</p>
             <p className="font-display text-3xl font-bold tracking-widest">KX7M2Q</p>
           </div>
-          <Badge tone="volt">4 of 4 players</Badge>
+          <Badge tone="volt">10 of 10 players</Badge>
         </div>
-        <ul className="mt-6 grid grid-cols-2 gap-4">
+        <ul className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-2">
           {EXAMPLE_PLAYERS.map((player) => (
             <li key={player.name} className="flex items-center gap-3">
               <Avatar

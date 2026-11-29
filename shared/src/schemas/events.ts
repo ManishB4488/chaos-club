@@ -21,7 +21,11 @@ export const rejoinRoomSchema = z.strictObject({
 
 export const kickPlayerSchema = z.strictObject({ playerId: z.string().min(1).max(64) });
 
-export const selectGameSchema = z.strictObject({ gameId: z.enum(GAME_IDS) });
+export const selectGameSchema = z.strictObject({
+  gameId: z.enum(GAME_IDS),
+  /** Impostor override: null/omitted means automatic based on room size. */
+  impostorCount: z.number().int().min(1).max(3).nullable().optional(),
+});
 
 export type CreateRoomInput = z.infer<typeof createRoomSchema>;
 export type JoinRoomInput = z.infer<typeof joinRoomSchema>;

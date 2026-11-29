@@ -21,6 +21,7 @@ describe("avatarIdSchema", () => {
 describe("playerColorSchema", () => {
   it("accepts a known color and rejects an unknown one", () => {
     expect(playerColorSchema.safeParse("grape").success).toBe(true);
+    expect(playerColorSchema.safeParse("mint").success).toBe(true);
     expect(playerColorSchema.safeParse("red").success).toBe(false);
   });
 

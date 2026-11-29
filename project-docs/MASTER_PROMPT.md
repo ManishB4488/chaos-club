@@ -2,7 +2,7 @@
 
 Act as a senior full-stack developer, multiplayer game developer, UI/UX designer and product architect.
 
-I want you to build a complete, modern, fun and highly interactive multiplayer party games website where 2–4 friends can join a private room and play entertaining games together in real time.
+I want you to build a complete, modern, fun and highly interactive multiplayer party games website where 2–10 friends can join a private room and play entertaining games together in real time.
 
 The website should feel like a combination of a modern gaming platform and a digital party room. It should be colorful, humorous, addictive, easy to navigate and extremely enjoyable on both desktop and mobile devices.
 

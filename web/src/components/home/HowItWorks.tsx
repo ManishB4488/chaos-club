@@ -1,6 +1,6 @@
 const STEPS = [
   { title: "Create a room", text: "Pick a nickname and an avatar. You get a six character room code." },
-  { title: "Invite your friends", text: "Share the code or the link. Two to four players fit in a room." },
+  { title: "Invite your friends", text: "Share the code or the link. Two to ten players fit in a room." },
   { title: "Pick a game", text: "The host chooses a game and starts it when everyone is ready." },
   { title: "Play together", text: "Everyone plays on their own screen, phone or computer, in real time." },
 ];

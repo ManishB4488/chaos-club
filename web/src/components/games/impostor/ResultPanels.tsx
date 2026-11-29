@@ -17,7 +17,8 @@ export function RoundResult({ room, game }: { room: RoomView; game: ImpostorView
   if (!outcome) return null;
 
   const byId = new Map(game.participants.map((player) => [player.id, player]));
-  const impostor = byId.get(outcome.impostorId);
+  const impostors = outcome.impostorIds.map((id) => byId.get(id)).filter((player) => player !== undefined);
+  const caughtImpostor = outcome.impostorId ? byId.get(outcome.impostorId) : null;
   const guessLine =
     outcome.guess === null
       ? "They did not make a guess in time."
@@ -27,10 +28,12 @@ export function RoundResult({ room, game }: { room: RoomView; game: ImpostorView
     <div className="flex flex-col gap-6">
       <Card accent={outcome.caught ? "sunny" : "bubblegum"} padding="lg" className="flex flex-col gap-3">
         <h2 className="font-display text-3xl font-bold">
-          {impostor?.nickname ?? "Someone"} was the impostor!
+          {impostors.length > 1 ? "The impostors were" : "The impostor was"} {impostors.map((player) => player.nickname).join(", ")}!
         </h2>
         <p className="text-lg text-ink-soft">
-          {outcome.caught ? "They were caught." : "They got away with it!"}
+          {outcome.caught && caughtImpostor
+            ? `${caughtImpostor.nickname} was caught. ${impostors.length > 1 ? "The other impostors escaped." : "They got one final guess."}`
+            : impostors.length > 1 ? "The impostors got away with it!" : "The impostor got away with it!"}
         </p>
         {outcome.caught && <p className="text-lg">{guessLine}</p>}
         <p className="text-ink-soft" role="timer">
